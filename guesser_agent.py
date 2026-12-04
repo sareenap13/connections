@@ -2,11 +2,11 @@ from dotenv import load_dotenv
 from anthropic import Anthropic
 from openai import OpenAI
 import os
-import json
+from llm_response_parsing import parse_first_json_object_from_model_text
 
 load_dotenv()
-client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
-openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = Anthropic(api_key = os.getenv("ANTHROPIC_API_KEY"))
+openai_client = OpenAI(api_key = os.getenv("OPENAI_API_KEY"))
 MODEL = "claude-haiku-5-5"
 DEBUG = False
 
@@ -48,7 +48,7 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
 
     Lives remaining: {lives_remaining}
 
-    Choose the single available word with the strongest direct association
+    Choose one available word with the strongest direct association
     with the current clue. Keep your reasoning brief and grounded in a
     natural, commonly understood connection.
 
@@ -76,8 +76,8 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
 
     elif guesser_model.startswith("gpt"):
         response = openai_client.responses.create(
-            model=guesser_model,
-            input=[
+            model = guesser_model,
+            input = [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
             ]
@@ -92,25 +92,9 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
         raise ValueError(f"Unsupported guesser model: {guesser_model}")
     
     try:
-        response_text = response_text.strip()
+        parsed_response = parse_first_json_object_from_model_text(response_text)
 
-        if response_text.startswith("```"):
-            lines = response_text.splitlines()
-
-            if lines and lines[0].startswith("```"):
-                lines = lines[1:]
-
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-
-            response_text = "\n".join(lines).strip()
-
-        parsed_response, _ = json.JSONDecoder().raw_decode(response_text)
-
-        if not isinstance(parsed_response, dict):
-            raise ValueError("Response JSON must be an object.")
-
-    except (json.JSONDecodeError, ValueError):
+    except ValueError:
         return {
             "chosen_word": None,
             "reason_for_connection": "Parsing of the response failed."
@@ -145,4 +129,3 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
         }
     
     return {"chosen_word": chosen_word, "reason_for_connection": reason_for_connection}
-

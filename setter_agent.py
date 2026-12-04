@@ -5,6 +5,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 from board_builder import create_random_board, validate_chain, NUMBER_OF_LINKS_IN_CHAIN
 from word_pool import word_pool
+from llm_response_parsing import parse_first_json_object_from_model_text
 
 load_dotenv()
 
@@ -39,11 +40,11 @@ def get_text_response_from_setter_model(setter_model, system_prompt, user_prompt
 
     if setter_model.startswith("gpt"):
         response = openai_client.responses.create(
-            model=setter_model,
-            input=[
+            model = setter_model,
+            input = [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
-            ],
+            ]
         )
         return response.output_text.strip()
 
@@ -109,33 +110,7 @@ def create_hidden_chain_with_llm(board_words, strategy_notes = "",
                 use_thinking = use_thinking
             )
 
-            if not response_text:
-                last_failure_reason = (
-                    "The setter returned no text response."
-                )
-                raise ValueError(last_failure_reason)
-
-            # remove Markdown code fences
-            if response_text.startswith("```"):
-                lines = response_text.splitlines()
-
-                if lines and lines[0].startswith("```"):
-                    lines = lines[1:]
-
-                if lines and lines[-1].strip() == "```":
-                    lines = lines[:-1]
-
-                response_text = "\n".join(lines).strip()
-
-            # parse the first JSON object in the response
-            decoder = json.JSONDecoder()
-            data, end_position = decoder.raw_decode(response_text)
-
-            if not isinstance(data, dict):
-                last_failure_reason = (
-                    "The setter response must be a JSON object."
-                )
-                raise ValueError(last_failure_reason)
+            data = parse_first_json_object_from_model_text(response_text)
 
             required_fields = [
                 "starting_clue",
@@ -187,8 +162,7 @@ def create_hidden_chain_with_llm(board_words, strategy_notes = "",
 
             if len(chain_words) != NUMBER_OF_LINKS_IN_CHAIN:
                 last_failure_reason = (
-                    f"The chain must contain exactly "
-                    f"{NUMBER_OF_LINKS_IN_CHAIN} words."
+                    f"The chain must contain exactly {NUMBER_OF_LINKS_IN_CHAIN} words."
                 )
                 raise ValueError(last_failure_reason)
 
@@ -299,7 +273,7 @@ def update_setter_strategy_notes(current_strategy_notes, paired_game_summaries,
     {current_strategy_notes or "No strategy notes yet."}
 
     Paired guesser game summaries:
-    {json.dumps(paired_game_summaries, indent=2)}
+    {json.dumps(paired_game_summaries, indent = 2)}
 
     Update the strategy notes based on this evidence.
     Return only the required JSON object.
@@ -313,24 +287,7 @@ def update_setter_strategy_notes(current_strategy_notes, paired_game_summaries,
             max_output_tokens = 700
         )
 
-        # Remove Markdown code fences if the model includes them.
-        if response_text.startswith("```"):
-            lines = response_text.splitlines()
-
-            if lines and lines[0].startswith("```"):
-                lines = lines[1:]
-
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-
-            response_text = "\n".join(lines).strip()
-
-        # parse first JSON object in the response
-        decoder = json.JSONDecoder()
-        data, end_position = decoder.raw_decode(response_text)
-
-        if not isinstance(data, dict):
-            raise ValueError("Reflection response must be a JSON object.")
+        data = parse_first_json_object_from_model_text(response_text)
 
         updated_notes = data.get("updated_strategy_notes")
 
@@ -359,7 +316,7 @@ if __name__ == "__main__":
 
         hidden_chain, reasons = create_hidden_chain_with_llm(
             board,
-            strategy_notes=""
+            strategy_notes = ""
         )
 
         print(f"\n--- Trial {batch_id} ---")
@@ -372,5 +329,5 @@ if __name__ == "__main__":
         print("Hidden chain:", " -> ".join(hidden_chain))
         print("Reasons for each link:")
 
-        for index, reason in enumerate(reasons, start=1):
+        for index, reason in enumerate(reasons, start = 1):
             print(f"{index}. {reason}")

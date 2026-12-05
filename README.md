@@ -1,5 +1,7 @@
 # CONNECTION
 
+[![Tests](https://github.com/sareenap13/connections/actions/workflows/tests.yml/badge.svg)](https://github.com/sareenap13/connections/actions/workflows/tests.yml)
+
 A word-chain game where one AI hides a chain of linked words and another AI tries to follow it. I built a loop where the setter studies its mistakes and rewrites its own strategy after every batch of games. Then I tested whether it actually got better.
 
 I demoed this at AI Tinkerers NYC Agentic Loops Demo Day on October 21, 2026.
@@ -56,12 +58,26 @@ I also ran GPT-5 mini as the setter. It completed 57% of chains, but its held-ou
 - Use separate training and test boards, so the notes are judged on boards the setter never learned from.
 - Try changes to how the setter writes and uses its notes.
 
+## Testing
+
+The tests check the code around the models, not the models themselves. Whether the setter writes good chains is what the self-play experiment measures. The tests check that the code handles whatever a model sends back.
+
+- `test_connection_rules.py` covers the game rules, one test per behavior. It checks correct and wrong guesses, lives, the end of the game, and that a game keeps its own copy of the board.
+- `test_llm_response_parsing.py` covers the shared function that reads JSON from model replies. It checks replies wrapped in Markdown fences, extra text after the JSON, and replies that should be rejected.
+- `test_guesser_agent.py` and `test_setter_agent.py` replace the API calls with fake replies. They check that broken JSON, missing fields and words that aren't on the board become a failed move instead of a crash. They also check that the setter tells the model why a chain was rejected, gives up after 3 tries, and keeps its old notes when a rewrite is invalid or over 150 words.
+
+No test calls a real model. The full suite runs in a few seconds with no API keys, so GitHub Actions runs it on every push with Python 3.12 and 3.13. To check that the tests catch real problems, I broke the code on purpose in a few places and confirmed the right tests failed.
+
+```bash
+python -m pytest -v
+```
+
 ## Running it
 
 You need Python 3 and API keys for Anthropic and OpenAI.
 
 ```bash
-pip install anthropic openai python-dotenv matplotlib
+pip install -r requirements.txt
 ```
 
 Create a `.env` file in the project folder.
@@ -74,7 +90,7 @@ OPENAI_API_KEY=your_key_here
 | Command | What it does |
 | --- | --- |
 | `python play_in_terminal.py` | Play one game yourself in the terminal |
-| `python test_connection_rules.py` | Check the game rules (prints PASS or FAIL for each step) |
+| `python -m pytest -v` | Run all the tests (no API keys needed) |
 | `python run_self_play_batches.py` | Run the self-play experiment (models, thinking, batches and games per batch are set at the top of the file) |
 | `python analyze_results.py` | Summarize the latest run and save `links_found_by_batch.png` |
 | `python demo.py` | Build `demo.html`, the offline demo page, from the logs |
@@ -88,7 +104,12 @@ OPENAI_API_KEY=your_key_here
 | `word_pool.py` | The words boards are drawn from |
 | `setter_agent.py` | Builds chains and rewrites the strategy notes |
 | `guesser_agent.py` | Picks the next word and explains why |
+| `llm_response_parsing.py` | Reads the JSON object from a model reply, shared by both agents |
 | `play_one_agent_game.py` | Plays one game between a chain and an AI guesser |
 | `run_self_play_batches.py` | The full experiment loop |
 | `analyze_results.py` | Results by guesser and by batch, plus the chart |
 | `demo.py` | Builds the demo page |
+| `test_*.py` | The tests (see Testing above) |
+| `conftest.py` | Sets placeholder API keys so the tests run without real ones |
+| `requirements.txt` | The packages the project needs |
+| `.github/workflows/tests.yml` | Runs the tests on every push |

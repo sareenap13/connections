@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 from board_builder import create_random_board
 from setter_agent import create_hidden_chain_with_llm
 from play_one_agent_game import play_one_agent_game
-from guesser_agent import MODEL as GUESSER_MODEL
 from word_pool import word_pool
 from setter_agent import update_setter_strategy_notes
 

@@ -103,7 +103,7 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
     if "chosen_word" not in parsed_response or "reason_for_connection" not in parsed_response:
         return {
             "chosen_word": None,
-            "reason_for_connection": "Claude's response is missing a required field."
+            "reason_for_connection": "The guesser's response is missing a required field."
         }
     
     chosen_word = parsed_response["chosen_word"]
@@ -111,7 +111,7 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
     if not isinstance(chosen_word, str):
         return {
             "chosen_word": None,
-            "reason_for_connection": "Claude returned an invalid word."
+            "reason_for_connection": "The guesser returned an invalid word."
         }
 
     chosen_word = chosen_word.upper()
@@ -119,13 +119,13 @@ def choose_next_word_with_llm(board_words, current_clue, used_words,
     if chosen_word not in [word.upper() for word in available_words]:
         return {
             "chosen_word": None,
-            "reason_for_connection": "Claude selected a word that is not available."
+            "reason_for_connection": "The guesser selected a word that is not available."
         }
     reason_for_connection = parsed_response["reason_for_connection"]
     if not isinstance(reason_for_connection, str):
         return {
             "chosen_word": None,
-            "reason_for_connection": "Claude returned an invalid explanation."
+            "reason_for_connection": "The guesser returned an invalid explanation."
         }
     
     return {"chosen_word": chosen_word, "reason_for_connection": reason_for_connection}

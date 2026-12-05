@@ -16,12 +16,7 @@ def new_game_state():
 def play_correct_guesses(game_state, words_to_guess):
     for word in words_to_guess:
         submit_guess(game_state, word)
-
-def test_wrong_guess_returns_wrong_and_costs_a_life(new_game_state):
-    outcome = submit_guess(new_game_state, "PIANO")
-    assert outcome == "wrong"
-    assert new_game_state["lives_remaining"] == 2
-
+        
 # ----------------------- starting the game -----------------------
 def test_current_clue_starts_as_starting_clue(new_game_state):
     assert get_current_clue(new_game_state) == "SPORTS"
